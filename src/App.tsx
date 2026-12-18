@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import { computeDose, fetchForecast, startIndexFor, toLocalIso, TARGET_WH, MAX_HOURS, type HourPoint } from './dose'
 
@@ -27,7 +27,10 @@ export default function App() {
   const mapEl = useRef<HTMLDivElement>(null)
   const mapRef = useRef<maplibregl.Map | null>(null)
   const markerRef = useRef<maplibregl.Marker | null>(null)
-  const [loc, setLoc] = useState({ name: 'Hanoi', lat: 21.028, lon: 105.854 })
+  const [loc, setLoc] = useState(() => {
+    const q = new URLSearchParams(location.search).get('p')
+    return PLACES.find((p) => p.name.toLowerCase() === q?.toLowerCase()) ?? PLACES[0]
+  })
   const [data, setData] = useState<{ hours: HourPoint[]; now: string; tz: string } | null>(null)
   const [err, setErr] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -74,7 +77,8 @@ export default function App() {
         const now = new Date(d.now)
         const h = now.getHours()
         let s = new Date(now)
-        if (h >= 15 || h < 7) { if (h >= 15) s.setDate(s.getDate() + 1); s.setHours(7, 0, 0, 0) }
+        // SODIS works best when bottles go out in the morning
+        if (h >= 10 || h < 7) { if (h >= 10) s.setDate(s.getDate() + 1); s.setHours(7, 0, 0, 0) }
         else { s.setMinutes(0, 0, 0) }
         setStartIso(toLocalIso(s))
       })
@@ -156,13 +160,13 @@ export default function App() {
           <div className="rounded-2xl bg-white/5 ring-1 ring-white/10 p-5">
             <div className="flex items-baseline justify-between">
               <h2 className="font-display text-xl">Solar dose, hour by hour</h2>
-              <span className="text-xs text-sky-100/60">Open-Meteo forecast Â· {data?.tz ?? 'â€¦'}</span>
+              <span className="text-xs text-sky-100/60">Open-Meteo forecast · {data?.tz ?? '…'}</span>
             </div>
             <Chart hours={window.slice(0, showHours)} cumulative={result?.cumulative.slice(0, showHours) ?? []} maxG={maxG} play={play} />
             <div className="mt-2 flex gap-4 text-xs text-sky-100/70">
-              <span className="flex items-center gap-1.5"><i className="w-3 h-3 rounded-sm bg-amber-400/80 inline-block" />sunlight that hour (W/mÂ²)</span>
+              <span className="flex items-center gap-1.5"><i className="w-3 h-3 rounded-sm bg-amber-400/80 inline-block" />sunlight that hour (W/m²)</span>
               <span className="flex items-center gap-1.5"><i className="w-4 h-0.5 bg-sky-300 inline-block" />dose so far</span>
-              <span className="flex items-center gap-1.5"><i className="w-4 border-t border-dashed border-emerald-300 inline-block" />3 kWh/mÂ² safe line</span>
+              <span className="flex items-center gap-1.5"><i className="w-4 border-t border-dashed border-emerald-300 inline-block" />3 kWh/m² safe line</span>
             </div>
           </div>
         </section>
@@ -173,7 +177,7 @@ export default function App() {
             <Bottle pct={muddy ? 0 : pct} done={!muddy && pct >= 1} />
             <div>
               <div className="text-sm text-sky-100/70">{loc.name}</div>
-              {loading && <div className="mt-2 text-lg animate-pulse">Reading the skyâ€¦</div>}
+              {loading && <div className="mt-2 text-lg animate-pulse">Reading the sky…</div>}
               {err && <div className="mt-2 text-rose-300">Could not load forecast: {err}</div>}
               {!loading && !err && result && data && (
                 muddy ? (
@@ -185,19 +189,19 @@ export default function App() {
                   <div className="rise" key={result.safeAt}>
                     <div className="text-sm uppercase tracking-widest text-emerald-300">Safe to drink at</div>
                     <div className="font-display text-5xl md:text-6xl font-semibold tabular-nums">{fmtTime(result.safeAt)}</div>
-                    <div className="text-lg text-sky-100/90">{fmtDay(result.safeAt, data.now)} Â· after {result.hoursNeeded!.toFixed(1)} h in the sun</div>
+                    <div className="text-lg text-sky-100/90">{fmtDay(result.safeAt, data.now)} · after {result.hoursNeeded!.toFixed(1)} h in the sun</div>
                   </div>
                 ) : (
                   <div className="rise">
                     <div className="font-display text-3xl text-rose-300">Not enough sun</div>
-                    <p className="mt-2 text-sm text-sky-100/80">The next {MAX_HOURS} h only deliver {(result.doseReached / 1000).toFixed(1)} of 3 kWh/mÂ². Boil or chlorinate this batch instead.</p>
+                    <p className="mt-2 text-sm text-sky-100/80">The next {MAX_HOURS} h only deliver {(result.doseReached / 1000).toFixed(1)} of 3 kWh/m². Boil or chlorinate this batch instead.</p>
                   </div>
                 )
               )}
               <div className="mt-3 h-1.5 rounded-full bg-white/10 overflow-hidden">
                 <div className="h-full bg-gradient-to-r from-sky-400 to-emerald-300" style={{ width: `${(muddy ? 0 : pct) * 100}%` }} />
               </div>
-              <div className="mt-1 text-xs text-sky-100/60 tabular-nums">{(doseNow / 1000).toFixed(2)} / 3.00 kWh/mÂ²</div>
+              <div className="mt-1 text-xs text-sky-100/60 tabular-nums">{(doseNow / 1000).toFixed(2)} / 3.00 kWh/m²</div>
             </div>
           </div>
 
@@ -226,7 +230,7 @@ export default function App() {
             <div className={`rounded-2xl p-5 ring-1 ${result.ruleOf6Safe ? 'bg-emerald-400/10 ring-emerald-300/30' : 'bg-rose-400/10 ring-rose-300/30'}`}>
               <h3 className="font-display text-lg">Fixed "6 hours in the sun" rule vs. today's real sky</h3>
               <p className="mt-1 text-sm text-sky-100/85">
-                Six hours from your start time deliver <b className="tabular-nums">{(result.ruleOf6Dose / 1000).toFixed(2)} kWh/mÂ²</b>,
+                Six hours from your start time deliver <b className="tabular-nums">{(result.ruleOf6Dose / 1000).toFixed(2)} kWh/m²</b>,
                 {' '}{Math.round((result.ruleOf6Dose / TARGET_WH) * 100)}% of the dose the guideline assumes.{' '}
                 {result.ruleOf6Safe
                   ? result.hoursNeeded && result.hoursNeeded < 5.5
@@ -248,7 +252,7 @@ export default function App() {
       </main>
 
       <footer className="max-w-7xl mx-auto px-6 pb-8 text-xs text-sky-100/50">
-        Model: cumulative global horizontal irradiance vs. the SODIS guideline of 6 h at â‰¥ 500 W/mÂ² (â‰ˆ 3 kWh/mÂ², Eawag/SANDEC). An estimate, not a lab test.
+        Model: cumulative global horizontal irradiance vs. the SODIS guideline of 6 h at ≥ 500 W/m² (≈ 3 kWh/m², Eawag/SANDEC). An estimate, not a lab test.
         Forecast: Open-Meteo. Map: OpenFreeMap / OpenStreetMap contributors.
       </footer>
     </div>
@@ -277,7 +281,7 @@ function Chart({ hours, cumulative, maxG, play }: { hours: HourPoint[]; cumulati
         )
       })}
       <line x1={pad} x2={W} y1={yT} y2={yT} className="stroke-emerald-300" strokeDasharray="5 4" />
-      <text x={pad + 4} y={yT - 5} className="fill-emerald-300 text-[10px]">safe: 3 kWh/mÂ²</text>
+      <text x={pad + 4} y={yT - 5} className="fill-emerald-300 text-[10px]">safe: 3 kWh/m²</text>
       <path d={`M${pad},${y(0)} ` + path.replace(/^M/, 'L')} className="stroke-sky-300 fill-none" strokeWidth={2.5} />
     </svg>
   )
@@ -302,7 +306,7 @@ function Bottle({ pct, done }: { pct: number; done: boolean }) {
       </g>
       <path d="M45 8h30v18c0 6 25 14 25 34v164a14 14 0 0 1-14 14H34a14 14 0 0 1-14-14V60c0-20 25-28 25-34z" fill="none" stroke="#e0f2fe" strokeOpacity=".6" strokeWidth="2" />
       <rect x="43" y="2" width="34" height="10" rx="3" fill="#fbbf24" />
-      {done && <text x="60" y="140" textAnchor="middle" className="fill-white text-[28px] font-bold">âœ“</text>}
+      {done && <text x="60" y="140" textAnchor="middle" className="fill-white text-[28px] font-bold">✓</text>}
     </svg>
   )
 }
