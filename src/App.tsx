@@ -151,7 +151,7 @@ export default function App() {
         {/* left */}
         <section className="space-y-6">
           <div className="relative rounded-2xl overflow-hidden ring-1 ring-white/10 h-[340px] md:h-[400px]">
-            <div ref={mapEl} className="absolute inset-0" />
+            <div ref={mapEl} style={{ position: 'absolute', inset: 0 }} />
             <div className="absolute left-3 top-3 bg-slate-900/80 backdrop-blur px-3 py-1.5 rounded-lg text-sm pointer-events-none">
               Click anywhere on the map to pick a place
             </div>
