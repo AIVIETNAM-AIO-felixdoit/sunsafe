@@ -1,4 +1,4 @@
-﻿<p align="center"><img src="docs/banner.jpg" alt="SunSafe" width="100%"></p>
+<p align="center"><img src="docs/banner.jpg" alt="SunSafe" width="100%"></p>
 
 # SunSafe
 
@@ -25,7 +25,7 @@ The weak point is timing. People are taught a fixed rule: 6 hours if it is sunny
 
 Open the page and pick a place, either a city button or any point on the map. SunSafe downloads the hourly solar forecast for that spot, adds up the energy the bottle will receive from the time you put it out, and shows the minute it crosses the safe dose. A bottle on screen fills hour by hour as the forecast plays forward.
 
-![Nairobi: ready at 12:47 after 3.8 hours](docs/01-nairobi-ready.png)
+![Nairobi: a bottle put out at 07:00 is ready at 12:23, after 5.4 hours](docs/01-nairobi-ready.png)
 
 Other things you can do:
 
